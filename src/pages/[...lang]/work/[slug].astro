@@ -1,0 +1,111 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { site, type Lang } from '../../../data/site';
+import { t, localePath, defaultLang } from '../../../i18n/ui';
+import { splitId } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const all = await getCollection('projects', (p) => !p.data.draft);
+  return all
+    .filter((p) => (site.languages as readonly string[]).includes(splitId(p.id).lang))
+    .map((p) => {
+      const { lang, slug } = splitId(p.id);
+      return { params: { lang: lang === defaultLang ? undefined : lang, slug }, props: { lang, project: p } };
+    });
+}
+
+const { lang, project } = Astro.props as { lang: Lang; project: CollectionEntry<'projects'> };
+const { Content } = await render(project);
+const d = project.data;
+const b = d.brand;
+const slug = splitId(project.id).slug;
+const fonts = {
+  archivo: "'Archivo Variable', sans-serif",
+  outfit: "'Outfit Variable', 'Inter', sans-serif",
+  jakarta: "'Plus Jakarta Sans Variable', sans-serif",
+};
+const style = `--b-bg:${b.bg};--b-fg:${b.fg};--b-muted:${b.muted};--b-accent:${b.accent};--b-font:${fonts[b.font]}`;
+---
+
+<Base lang={lang} title={d.title} description={d.tagline} path={`/work/${slug}/`}>
+  <article class="wrap page">
+    <a class="back" href={localePath(lang, '/#work')}>← {t(lang, 'work.all')}</a>
+
+    <header class="hero" style={style} data-reveal>
+      <div class="brand">
+        {b.logo && <img src={b.logo.src} alt="" width="40" height="40" />}
+        <span class="wordmark">{b.wordmark ?? d.title}</span>
+      </div>
+      <h1 class="tagline" data-split>{d.tagline}</h1>
+      {d.links.length > 0 && (
+        <div class="links">
+          {d.links.map((l) => <a class="link" href={l.url} target="_blank" rel="noopener" data-magnetic>{l.label} ↗</a>)}
+        </div>
+      )}
+    </header>
+
+    <dl class="meta" data-reveal>
+      <div><dt class="label">{t(lang, 'meta.role')}</dt><dd>{d.role}</dd></div>
+      <div><dt class="label">{t(lang, 'meta.year')}</dt><dd>{d.year}</dd></div>
+      <div><dt class="label">{t(lang, 'meta.status')}</dt><dd>{d.status}</dd></div>
+      <div><dt class="label">{t(lang, 'meta.field')}</dt><dd>{d.field}</dd></div>
+      {d.stack.length > 0 && <div class="wide"><dt class="label">{t(lang, 'meta.stack')}</dt><dd>{d.stack.join(' · ')}</dd></div>}
+    </dl>
+
+    {d.video && (
+      <figure class="video" id="demo" data-reveal>
+        <video controls playsinline preload="metadata" poster={d.video.poster} src={d.video.src}></video>
+      </figure>
+    )}
+
+    <div class="prose body" data-reveal>
+      <Content />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .page { padding-block: clamp(20px, 3vw, 32px) clamp(64px, 10vw, 112px); }
+  .back { display: inline-block; font-size: 0.9rem; color: var(--muted); text-decoration: none; margin-bottom: 16px; }
+  .back:hover { color: var(--accent); }
+
+  .hero {
+    border-radius: var(--radius);
+    background: var(--b-bg);
+    color: var(--b-fg);
+    padding: clamp(24px, 5vw, 56px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 12px; }
+  .brand img { width: 40px; height: 40px; }
+  .wordmark { font-family: var(--b-font); font-weight: 800; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.035em; line-height: 1; }
+  .tagline { margin: 0; font-family: var(--b-font); font-weight: 600; font-size: clamp(1.4rem, 3.2vw, 2.3rem); line-height: 1.15; letter-spacing: -0.02em; max-width: 26ch; text-wrap: balance; }
+  .links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .link {
+    display: inline-block;
+    padding: 11px 18px;
+    border-radius: 999px;
+    background: var(--b-accent);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .link:hover { background: var(--b-fg); color: var(--b-bg); }
+
+  .meta { margin: 20px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .meta div { background: var(--surface); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .meta .wide { grid-column: 1 / -1; }
+  .meta dd { margin: 0; font-weight: 550; }
+
+  .body { margin-top: clamp(32px, 5vw, 56px); }
+  .video { margin: 20px 0 0; }
+  .video video { width: 100%; display: block; border-radius: var(--radius); background: #000; aspect-ratio: 16 / 9; }
+
+  @media (max-width: 760px) {
+    .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

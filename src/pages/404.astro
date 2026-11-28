@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { t } from '../i18n/ui';
+---
+
+<Base lang="en" title="404">
+  <section class="wrap nf">
+    <h1 class="display">{t('en', 'notFound.title')}</h1>
+    <a href="/">{t('en', 'notFound.back')} →</a>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: clamp(64px, 14vw, 180px); display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-size: clamp(3.6rem, 14vw, 12rem); }
+  a { color: var(--accent); }
+</style>

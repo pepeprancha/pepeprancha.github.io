@@ -1,0 +1,74 @@
+---
+import { site, type Lang } from '../data/site';
+import { t, localePath, otherLang } from '../i18n/ui';
+
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const alt = otherLang(lang);
+---
+
+<header class="site-header">
+  <div class="bar">
+    <a class="me" href={localePath(lang, '/')} aria-label={site.name}>
+      <span class="avatar" aria-hidden="true">{site.initials}</span>
+      <span class="name">{site.name}</span>
+    </a>
+    <nav aria-label="Main">
+      <a href={localePath(lang, '/#work')}>{t(lang, 'nav.work')}</a>
+      <a href={localePath(lang, '/#about')}>{t(lang, 'nav.about')}</a>
+      <a class="cta" href={localePath(lang, '/#contact')}>{t(lang, 'nav.contact')}</a>
+      {alt && <a class="lang" href={localePath(alt, path)} hreflang={alt}>{alt.toUpperCase()}</a>}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px));
+    pointer-events: none;
+  }
+  .bar {
+    pointer-events: auto;
+    max-width: var(--max);
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  }
+  .me { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
+  .avatar {
+    width: 32px; height: 32px; flex: none;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent);
+    font-family: var(--mono); font-size: 0.7rem; font-weight: 500;
+  }
+  .name { font-weight: 650; font-size: 0.95rem; white-space: nowrap; }
+  nav { display: flex; align-items: center; gap: 2px; }
+  nav a {
+    text-decoration: none;
+    font-size: 0.9rem;
+    color: var(--muted);
+    padding: 7px 12px;
+    border-radius: 999px;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  nav a:hover { color: var(--ink); background: var(--surface); }
+  nav a.cta { background: var(--ink); color: var(--bg); }
+  nav a.cta:hover { background: var(--accent); color: var(--on-accent); }
+  .lang { font-family: var(--mono); font-size: 0.75rem; }
+  @media (max-width: 520px) {
+    .name { display: none; }
+    nav a { padding: 7px 10px; }
+  }
+</style>

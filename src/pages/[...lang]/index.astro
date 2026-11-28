@@ -1,0 +1,182 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { site, type Lang } from '../../data/site';
+import { t, langPaths } from '../../i18n/ui';
+import { getProjects, getAbout } from '../../lib/content';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+const projects = await getProjects(lang);
+const [first, ...rest] = projects;
+const about = await getAbout(lang);
+const { Content: AboutText } = about ? await render(about) : { Content: null };
+const words = site.headline.split(' ');
+const lastWord = words.pop();
+const contacts = [
+  site.github && { label: 'GitHub', url: site.github },
+  site.linkedin && { label: 'LinkedIn', url: site.linkedin },
+  site.x && { label: 'X', url: site.x },
+].filter(Boolean) as { label: string; url: string }[];
+---
+
+<Base lang={lang} path="/">
+  <section class="hero wrap">
+    {site.status && (
+      <p class="status" data-reveal><span class="dot" aria-hidden="true"></span>{site.status}</p>
+    )}
+    <h1 class="display headline" data-split>
+      {words.join(' ')} <span class="accent">{lastWord}</span>
+    </h1>
+    <p class="intro" data-reveal>{site.intro}</p>
+    <div class="actions" data-reveal>
+      <a class="btn primary" href="#work" data-magnetic>{t(lang, 'nav.work')} ↓</a>
+      <a class="btn" href="#contact" data-magnetic>{t(lang, 'contact.cta')}</a>
+    </div>
+  </section>
+
+  <section id="work" class="wrap work">
+    <div class="head" data-reveal>
+      <h2 class="section-title">{t(lang, 'work.title')}</h2>
+      <span class="label">{String(projects.length).padStart(2, '0')}</span>
+    </div>
+
+    <div class="bento">
+      {first && <div class="cell c-big"><ProjectCard lang={lang} project={first} size="big" /></div>}
+      {rest.map((p) => <div class="cell c-wide"><ProjectCard lang={lang} project={p} /></div>)}
+
+      <div class="cell tile now" data-reveal>
+        <span class="label">{t(lang, 'about.now')}</span>
+        <ul>{(about?.data.now ?? []).map((n) => <li>{n}</li>)}</ul>
+      </div>
+
+      <div class="cell tile place" data-reveal>
+        <span class="label">{site.location}</span>
+        <span class="clock" data-clock={site.timeZone}>--:--</span>
+        <span class="tz label">{site.timeZone.split('/')[1]?.replace('_', ' ')}</span>
+      </div>
+
+      <div class="cell tile tools" data-reveal>
+        <span class="label">{t(lang, 'meta.stack')}</span>
+        <div class="marquee" aria-label={site.tools.join(', ')}>
+          <div class="track" aria-hidden="true">
+            {[...site.tools, ...site.tools].map((tool) => <span>{tool}</span>)}
+          </div>
+        </div>
+      </div>
+
+      <a class="cell tile say" href="#contact" data-reveal data-magnetic="0.08">
+        <span class="label">{t(lang, 'nav.contact')}</span>
+        <span class="say-text">{t(lang, 'contact.cta')} <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section id="about" class="wrap about">
+    <h2 class="section-title" data-reveal>{t(lang, 'about.title')}</h2>
+    <div class="about-text" data-reveal>
+      {AboutText && <AboutText />}
+    </div>
+  </section>
+
+  <section id="contact" class="wrap contact">
+    <div class="contact-card" data-reveal>
+      <h2 class="section-title">{t(lang, 'contact.title')}</h2>
+      {site.email ? (
+        <div class="mail">
+          <a class="mail-link" href={`mailto:${site.email}`}>{site.email}</a>
+          <button class="btn" type="button" data-copy={site.email}>Copy</button>
+        </div>
+      ) : (
+        <p class="mail-missing">Add your email in src/data/site.ts</p>
+      )}
+      {contacts.length > 0 && (
+        <ul class="socials">{contacts.map((c) => <li><a class="btn" href={c.url} rel="me noopener" target="_blank">{c.label} ↗</a></li>)}</ul>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(56px, 10vw, 120px) clamp(40px, 7vw, 80px); display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+  .status {
+    margin: 0;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 0.85rem;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 0 var(--live); animation: pulse 2s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+  .headline { font-size: clamp(3rem, 9vw, 6.4rem); max-width: 12ch; }
+  .accent { color: var(--accent); }
+  .intro { margin: 0; font-size: clamp(1.05rem, 1.6vw, 1.2rem); color: var(--muted); max-width: 46ch; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+  .work { padding-block: clamp(24px, 4vw, 48px) clamp(56px, 8vw, 96px); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 12px;
+  }
+  .cell { min-width: 0; display: flex; }
+  .cell > :global(*) { flex: 1; }
+  .c-big { grid-column: span 2; grid-row: span 2; }
+  .c-wide { grid-column: span 2; }
+
+  .tile {
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 180px;
+  }
+  .now ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-weight: 550; }
+  .now li::before { content: '→ '; color: var(--accent); }
+  .clock { font-weight: 800; font-stretch: 72%; font-size: 3.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tools { grid-column: span 1; overflow: hidden; }
+  .marquee { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+  .track { display: flex; gap: 8px; width: max-content; animation: marquee 22s linear infinite; }
+  .track span { padding: 6px 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 0.85rem; white-space: nowrap; }
+  .tools:hover .track { animation-play-state: paused; }
+  @keyframes marquee { to { transform: translateX(calc(-50% - 4px)); } }
+  .say { background: var(--accent); color: var(--on-accent); text-decoration: none; }
+  .say .label { color: color-mix(in srgb, var(--on-accent) 70%, transparent); }
+  .say-text { font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: 2rem; line-height: 1; }
+  .say:hover { background: var(--ink); color: var(--bg); }
+
+  .about { padding-block: clamp(40px, 6vw, 80px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(16px, 4vw, 48px); border-top: 1px solid var(--line); }
+  .about-text { font-size: clamp(1.1rem, 1.8vw, 1.35rem); line-height: 1.45; }
+  .about-text :global(p) { margin: 0; }
+  .about-text :global(p + p) { margin-top: 0.8em; }
+  .about-text :global(blockquote) { margin: 0; font-size: 0.95rem; color: var(--muted); background: var(--surface); padding: 12px 16px; border-radius: 12px; }
+
+  .contact { padding-block: 0 clamp(56px, 8vw, 96px); }
+  .contact-card { border-radius: var(--radius); background: var(--ink); color: var(--bg); padding: clamp(24px, 4vw, 48px); display: flex; flex-direction: column; gap: 22px; }
+  .contact-card .btn { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 30%, transparent); }
+  .contact-card .btn:hover { background: var(--bg); color: var(--ink); }
+  .mail { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .mail-link { font-size: clamp(1.4rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; overflow-wrap: anywhere; }
+  .mail-link:hover { color: var(--accent); }
+  .mail-missing { margin: 0; font-family: var(--mono); font-size: 0.85rem; opacity: 0.6; }
+  .socials { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .c-big, .c-wide { grid-column: span 2; grid-row: auto; }
+  }
+  @media (max-width: 760px) {
+    .about { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
