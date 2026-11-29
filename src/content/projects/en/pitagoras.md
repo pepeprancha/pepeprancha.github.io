@@ -7,6 +7,9 @@ status: Prototype v0.6
 field: Education
 stack: [React, TypeScript, Node.js, Supabase, Claude API, KaTeX]
 links: []
+video:
+  src: /video/pitagoras-demo.mp4
+  poster: /video/pitagoras-demo-poster.jpg
 order: 2
 brand:
   bg: '#F8FAFC'
